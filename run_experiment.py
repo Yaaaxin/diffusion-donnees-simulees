@@ -3,6 +3,7 @@
 Examples :
     python run_experiment.py --quick                     # small test, some minutes on CPU
     python run_experiment.py                             # full experiment (GPU is better)
+    python run_experiment.py --cpu                       # lighter version that can run on a CPU
     python run_experiment.py --parts sweep,sdedit --n-list 100,1000,5000 --reps 0,1,2
 """
 
@@ -22,6 +23,7 @@ from ddpm_sim import Config, baseline, make_diffusion, plots, reference, sdedit_
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true", help="tiny settings, only for testing")
+    ap.add_argument("--cpu", action="store_true", help="lighter settings that can finish on a CPU")
     ap.add_argument("--parts", default="baseline,sweep,sdedit", help="parts to run, separated by commas")
     ap.add_argument("--baseline-data", help="mnist, cifar_auto or disks")
     ap.add_argument("--base-steps", type=int)
@@ -31,7 +33,7 @@ def main():
     ap.add_argument("--out", default="results")
     args = ap.parse_args()
 
-    cfg = Config.quick() if args.quick else Config()
+    cfg = Config.quick() if args.quick else Config.cpu() if args.cpu else Config()
     over = {"out": args.out}
     if args.baseline_data:
         over["baseline_data"] = args.baseline_data
@@ -50,7 +52,11 @@ def main():
     hw = torch.cuda.get_device_name(0) if cfg.device == "cuda" else platform.processor() or "CPU"
     print("Hardware :", hw)
     print(cfg)
-    log = {"hardware": hw, "config": {k: (list(v) if isinstance(v, tuple) else v) for k, v in vars(cfg).items()}}
+    log = {}
+    if os.path.exists(f"{cfg.out}/log.json"):        # keep what an earlier run (other parts) wrote
+        with open(f"{cfg.out}/log.json") as f:
+            log = json.load(f)
+    log.update({"hardware": hw, "config": {k: (list(v) if isinstance(v, tuple) else v) for k, v in vars(cfg).items()}})
 
     diffusion = make_diffusion(cfg)
     ref = reference(cfg)

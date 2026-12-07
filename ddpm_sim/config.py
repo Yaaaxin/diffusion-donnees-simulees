@@ -37,5 +37,12 @@ class Config:
         small.update(kw)
         return cls(**small)
 
+    @classmethod
+    def cpu(cls, **kw):
+        """Full experiment but with a smaller network and less steps, so it can run on a CPU."""
+        light = dict(base_ch=16, exp_ch=16, base_steps=3000, exp_steps=3000, batch=64)
+        light.update(kw)
+        return cls(**light)
+
     def with_(self, **kw):
         return replace(self, **kw)
