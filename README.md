@@ -105,9 +105,32 @@ Coverage of the 90 % credible intervals of r, on 50 test images with 30 reconstr
 
 With N = 5000 the intervals are almost calibrated (0.88 for 0.90). With N = 100 they have the same width but they miss the truth 40 % of the time : with few data the prior is not good and the intervals are too confident.
 
+### E. Where does the bias come from ? Choice on a validation set
+
+In parts C and D the training length (4000 steps) and the sampler (DDIM 100 steps) were fixed at the begining, they were not chosen on data. So we did a small extra study (`python run_experiment.py --parts validation`, about 20 min on the T4). With N = 5000 we train one model for 8000 steps and keep a copy after 2000, 4000 and 8000 steps. Each copy generate 1000 images with DDIM 50, 100, 250 steps and with DDPM 1000 steps (12 settings). Each setting get a score : the sum of the 5 gaps to a **validation reference** (new true images), divided by σr or σa (smaller is better). The best setting is checked only once at the end, with new generations and an other **test reference**.
+
+![validation](figures/validation.png)
+
+- The training length matters the most : after 2000 steps the disks are 1.6 pixel too big, after 8000 steps only +0.09 (with DDIM).
+- The number of DDIM steps almost don't matter (50, 100 and 250 give the same score, the differences are smaller than the noise of the generation).
+- DDPM is better than DDIM, mostly for the spread : with DDIM the std of r is 9 to 15 % too big, with DDPM it is close to the reference. But DDPM is 10 times slower (131 s against 13 s for 1000 images).
+
+Best on validation : **8000 steps + DDPM** (score 0.163). On the test :
+
+| | test reference | chosen (8000 steps, DDPM) | parts C and D (4000 steps, DDIM 100) |
+|---|---|---|---|
+| score | 0 | **0.184** | 0.767 |
+| mean of r | 6.982 | 7.141 [7.048, 7.226] | 7.423 [7.323, 7.521] |
+| std of r | 1.506 | 1.492 [1.426, 1.553] | 1.636 [1.564, 1.705] |
+| mean of a | 0.599 | 0.600 [0.593, 0.607] | 0.627 [0.619, 0.636] |
+| std of a | 0.121 | 0.117 [0.111, 0.122] | 0.138 [0.131, 0.144] |
+| ρ | 0.602 | 0.628 [0.591, 0.662] | 0.605 [0.562, 0.646] |
+
+With the chosen setting 4 of the 5 CIs contain the test reference. Only the mean of r is still too big, +0.16 pixel instead of about +0.3 in part C. So the systematic bias of part C come mostly from a too short training, and a bit from DDIM. We did not run again C and D with the new setting (no time), but the comparisons between N stay ok because all the models there use the same setting.
+
 ### Limits
 
-Only 2 repetitions per N, one training budget and one architecture. The data are toy images, the estimator is simple, and each credible interval comes from only 30 samples.
+Only 2 repetitions per N and one architecture. Parts C and D use the setting fixed before the validation study. The validation study uses one model and 8000 steps is the edge of the grid (the loss still goes down). The data are toy images, the estimator is simple, and each credible interval comes from only 30 samples.
 
 ## Sources
 

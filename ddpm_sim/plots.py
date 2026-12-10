@@ -120,3 +120,26 @@ def plot_sdedit(sd, path_prefix=None):
     ax.legend()
     _save(fig2, f"{path_prefix}_r.png" if path_prefix else None)
     return fig1, fig2
+
+
+SAMPLER_NAMES = {"ddim_50": "DDIM 50", "ddim_100": "DDIM 100", "ddim_250": "DDIM 250", "ddpm": "DDPM 1000"}
+
+
+def plot_validation(val, ref_val, path=None):
+    """Validation study : score, mean of r and std of r for each training length and each sampler."""
+    samplers = list(dict.fromkeys(val.sampler))
+    xs = np.arange(len(samplers))
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+    for steps in sorted(val.steps.unique()):
+        d = val[val.steps == steps].set_index("sampler").loc[samplers]
+        for ax, k in zip(axes, ["score_val", "mean_r", "sd_r"]):
+            ax.plot(xs, d[k], "o-", label=f"{steps} training steps")
+    axes[0].set(yscale="log", title="validation score (smaller is better)")
+    for ax, k in zip(axes[1:], ["mean_r", "sd_r"]):
+        ax.axhline(ref_val[k], color="k", lw=1, label="validation reference")
+        ax.set_title(NAMES[k])
+    for ax in axes:
+        ax.set_xticks(xs, [SAMPLER_NAMES.get(s, s) for s in samplers])
+    axes[0].legend(fontsize=8, loc="upper right", bbox_to_anchor=(1, 0.88))
+    axes[1].legend(fontsize=8, loc="center right")
+    return _save(fig, path)

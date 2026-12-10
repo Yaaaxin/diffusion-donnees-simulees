@@ -93,6 +93,7 @@ def main():
         vs = validation_study(cfg, diffusion)
         vs["val"].to_csv(f"{cfg.out}/validation.csv", index=False)
         vs["test"].to_csv(f"{cfg.out}/test.csv", index=False)
+        plots.plot_validation(vs["val"], vs["ref_val"], f"{cfg.out}/figures/validation.png")
         log["validation"] = {"t_train_s": vs["t_train"], "ref_val": vs["ref_val"], "ref_test": vs["ref_test"]}
         print("Validation :")
         print(vs["val"].round(4).to_string())
