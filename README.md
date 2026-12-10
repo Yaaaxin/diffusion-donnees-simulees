@@ -23,7 +23,7 @@ python run_experiment.py              # full experiment, results go in results/
 python run_experiment.py --cpu        # lighter version (smaller network, less steps) if you have no GPU
 ```
 
-Some options : `--parts baseline,sweep,sdedit`, `--n-list 100,500,2000,5000`, `--reps 0,1`, `--exp-steps 4000`, `--baseline-data mnist|cifar_auto|disks`. The hardware and the training times are saved in `results/log.json`, the numbers in csv files and the plots in `results/figures/`.
+Some options : `--parts baseline,sweep,sdedit` (and `--parts validation` for the choice of the training length and the sampler on a validation set), `--n-list 100,500,2000,5000`, `--reps 0,1`, `--exp-steps 4000`, `--baseline-data mnist|cifar_auto|disks`. The hardware and the training times are saved in `results/log.json`, the numbers in csv files and the plots in `results/figures/`.
 
 ## What is inside
 
@@ -34,6 +34,7 @@ ddpm_sim/
   train.py         # training loop with EMA of the weights
   disks.py         # simulated disks, the estimator of (r, a), bootstrap
   experiments.py   # the 4 parts : reference, baseline, effect of N, SDEdit
+  validation.py    # choice of training length and sampler on validation, check on test
   plots.py         # all the figures
   config.py        # all the settings
 notebooks/

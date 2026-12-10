@@ -25,6 +25,9 @@ class Config:
     sigma_obs: float = 0.4              # noise of the observation in part D
     d_m: int = 50                       # test images in part D
     d_k: int = 30                       # reconstructions per test image in part D
+    val_n: int = 5000                   # training images for the validation study
+    val_steps: tuple = (2000, 4000, 8000)   # training lengths compared on validation
+    val_samplers: tuple = ("ddim_50", "ddim_100", "ddim_250", "ddpm")
     out: str = "results"
     device: str = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -33,7 +36,7 @@ class Config:
         """Very small settings, only to check that everything run (the results means nothing)."""
         small = dict(base_ch=16, exp_ch=16, base_steps=30, exp_steps=30, batch=16, n_list=(50, 200),
                      reps=(0,), n_gen=64, ddim_steps=5, n_boot=100, ref_n=500, d_m=4, d_k=8,
-                     baseline_data="disks")
+                     baseline_data="disks", val_n=200, val_steps=(10, 20), val_samplers=("ddim_5", "ddpm"))
         small.update(kw)
         return cls(**small)
 

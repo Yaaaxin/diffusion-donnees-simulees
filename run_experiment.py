@@ -5,6 +5,7 @@ Examples :
     python run_experiment.py                             # full experiment (GPU is better)
     python run_experiment.py --cpu                       # lighter version that can run on a CPU
     python run_experiment.py --parts sweep,sdedit --n-list 100,1000,5000 --reps 0,1,2
+    python run_experiment.py --parts validation          # choice of training length and sampler on validation
 """
 
 import argparse
@@ -17,14 +18,15 @@ matplotlib.use("Agg")
 
 import torch
 
-from ddpm_sim import Config, baseline, make_diffusion, plots, reference, sdedit_study, sweep
+from ddpm_sim import Config, baseline, make_diffusion, plots, reference, sdedit_study, sweep, validation_study
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true", help="tiny settings, only for testing")
     ap.add_argument("--cpu", action="store_true", help="lighter settings that can finish on a CPU")
-    ap.add_argument("--parts", default="baseline,sweep,sdedit", help="parts to run, separated by commas")
+    ap.add_argument("--parts", default="baseline,sweep,sdedit",
+                    help="parts to run, separated by commas (baseline, sweep, sdedit, validation)")
     ap.add_argument("--baseline-data", help="mnist, cifar_auto or disks")
     ap.add_argument("--base-steps", type=int)
     ap.add_argument("--exp-steps", type=int)
@@ -86,6 +88,18 @@ def main():
             print(sd["coverage"].round(3))
             plots.plot_sdedit(sd, f"{cfg.out}/figures/sdedit")
             log["t_star"] = sd["t_star"]
+
+    if "validation" in parts:
+        vs = validation_study(cfg, diffusion)
+        vs["val"].to_csv(f"{cfg.out}/validation.csv", index=False)
+        vs["test"].to_csv(f"{cfg.out}/test.csv", index=False)
+        log["validation"] = {"t_train_s": vs["t_train"], "ref_val": vs["ref_val"], "ref_test": vs["ref_test"]}
+        print("Validation :")
+        print(vs["val"].round(4).to_string())
+        print("Test :")
+        print(vs["test"].round(4).to_string())
+        print("Reference val :", {k: round(float(v), 4) for k, v in vs["ref_val"].items()})
+        print("Reference test :", {k: round(float(v), 4) for k, v in vs["ref_test"].items()})
 
     with open(f"{cfg.out}/log.json", "w") as f:
         json.dump(log, f, indent=2, default=float)
